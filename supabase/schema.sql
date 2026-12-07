@@ -50,12 +50,17 @@ CREATE TABLE IF NOT EXISTS public.announcements (
 );
 
 -- 5. Enable Row Level Security (RLS) on all public tables
--- Server-side Vercel APIs use the Service Role key; enabling RLS with no public policies
+-- Server-side APIs use the Service Role key; enabling RLS with no public policies
 -- blocks unauthorized direct access via the public Data API.
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.issues ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.votes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.announcements ENABLE ROW LEVEL SECURITY;
+
+-- Grant explicit schema, table, and sequence access to service_role
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
 
 -- 6. Indexes for fast filtering & sorting
 CREATE INDEX IF NOT EXISTS idx_issues_status ON public.issues(status);
