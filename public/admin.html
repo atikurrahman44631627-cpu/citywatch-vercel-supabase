@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CityWatch - Admin Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h3>CityWatch</h3>
+        <small id="sidebar-user">Admin Portal</small>
+      </div>
+      <ul class="sidebar-nav">
+        <li><button class="active" onclick="switchTab('dashboard', this)">Dashboard Overview</button></li>
+        <li><button onclick="switchTab('citizens', this)">Manage Citizens</button></li>
+        <li><button onclick="switchTab('authorities', this)">Manage Authorities</button></li>
+        <li><button onclick="switchTab('admins', this)">Manage Admins</button></li>
+        <li><button onclick="switchTab('incidents', this)">Manage Incidents</button></li>
+        <li><button onclick="switchTab('announcements', this)">Manage Announcements</button></li>
+      </ul>
+      <div class="sidebar-footer">
+        <a href="/index.html" class="btn btn-sm btn-secondary" style="width:100%;text-align:center;margin-bottom:8px;">Public Home</a>
+        <button class="btn btn-sm btn-danger" style="width:100%;" onclick="logoutUser()">Logout</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="topbar">
+        <h2 id="page-title">Admin Dashboard Overview</h2>
+        <span id="welcome-badge" style="color:var(--muted);font-weight:600;"></span>
+      </div>
+
+      <!-- Overview -->
+      <section id="tab-dashboard">
+        <div id="stats-row" class="stats-grid"></div>
+        <div class="panel">
+          <h3 style="color:var(--primary);margin-bottom:10px;">System Management</h3>
+          <p style="color:var(--muted);line-height:1.6;">
+            Use the sidebar to manage Citizens, Authorities, Admins, Reported Urban Incidents, and Public Announcements. All changes persist directly to your Supabase PostgreSQL database.
+          </p>
+        </div>
+      </section>
+
+      <!-- Manage Users (Shared panel for citizen, authority, admin) -->
+      <section id="tab-users" class="hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h3 id="users-heading">Manage Users</h3>
+            <button class="btn btn-sm" onclick="openAddUserModal()">+ Add User</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Mobile</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Manage Incidents -->
+      <section id="tab-incidents" class="hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Manage Incidents</h3>
+            <div class="filter-bar">
+              <select id="incident-status-filter" onchange="loadAdminIncidents()">
+                <option value="">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="reviewed">Reviewed</option>
+                <option value="resolved">Resolved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+              <button class="btn btn-sm" onclick="loadAdminIncidents()">Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Title</th>
+                  <th>Location</th>
+                  <th>Author</th>
+                  <th>Votes</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="incidents-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Manage Announcements -->
+      <section id="tab-announcements" class="hidden">
+        <div class="panel" style="max-width:680px;">
+          <h3 style="color:var(--primary);margin-bottom:14px;">Create Announcement</h3>
+          <form id="admin-ann-form">
+            <div class="form-group">
+              <label for="ann-title">Title</label>
+              <input type="text" id="ann-title" required />
+            </div>
+            <div class="form-group">
+              <label for="ann-message">Message</label>
+              <textarea id="ann-message" rows="3" required></textarea>
+            </div>
+            <button type="submit" class="btn">Publish Announcement</button>
+          </form>
+        </div>
+        <div class="panel">
+          <h3 style="color:var(--primary);margin-bottom:14px;">Existing Announcements</h3>
+          <div id="admin-ann-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- User Add/Edit Modal -->
+  <div id="user-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="user-modal-title" style="color:var(--primary);">Add User</h3>
+        <button class="btn btn-sm btn-secondary" onclick="closeModal('user-modal')">Close</button>
+      </div>
+      <form id="user-form">
+        <input type="hidden" id="u-id" />
+        <div class="form-group">
+          <label for="u-name">Name</label>
+          <input type="text" id="u-name" required />
+        </div>
+        <div class="form-group">
+          <label for="u-email">Email</label>
+          <input type="email" id="u-email" required />
+        </div>
+        <div class="form-group">
+          <label for="u-mobile">Mobile</label>
+          <input type="text" id="u-mobile" />
+        </div>
+        <div class="form-group">
+          <label for="u-nid">NID</label>
+          <input type="text" id="u-nid" />
+        </div>
+        <div class="form-group" id="u-pass-group">
+          <label for="u-password">Password</label>
+          <input type="password" id="u-password" />
+        </div>
+        <button type="submit" class="btn">Save User</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Incident Modal -->
+  <div id="incident-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="color:var(--primary);">Edit Incident</h3>
+        <button class="btn btn-sm btn-secondary" onclick="closeModal('incident-modal')">Close</button>
+      </div>
+      <form id="incident-edit-form">
+        <input type="hidden" id="inc-id" />
+        <div class="form-group">
+          <label for="inc-title">Title</label>
+          <input type="text" id="inc-title" required />
+        </div>
+        <div class="form-group">
+          <label for="inc-location">Location</label>
+          <input type="text" id="inc-location" required />
+        </div>
+        <div class="form-group">
+          <label for="inc-desc">Description</label>
+          <textarea id="inc-desc" rows="3" required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="inc-status">Status</label>
+          <select id="inc-status">
+            <option value="pending">Pending</option>
+            <option value="reviewed">Reviewed</option>
+            <option value="resolved">Resolved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+        <button type="submit" class="btn">Update Incident</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    let currentUserRoleTab = 'citizen';
+    let usersCache = [];
+    let incidentsCache = [];
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.sidebar-nav button').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      document.getElementById('tab-dashboard').classList.add('hidden');
+      document.getElementById('tab-users').classList.add('hidden');
+      document.getElementById('tab-incidents').classList.add('hidden');
+      document.getElementById('tab-announcements').classList.add('hidden');
+
+      if (tab === 'dashboard') {
+        document.getElementById('page-title').textContent = 'Admin Dashboard Overview';
+        document.getElementById('tab-dashboard').classList.remove('hidden');
+        loadStats();
+      } else if (['citizens', 'authorities', 'admins'].includes(tab)) {
+        const roleMap = { citizens: 'citizen', authorities: 'authority', admins: 'admin' };
+        const labelMap = { citizens: 'Manage Citizens', authorities: 'Manage Authorities', admins: 'Manage Admins' };
+        currentUserRoleTab = roleMap[tab];
+        document.getElementById('page-title').textContent = labelMap[tab];
+        document.getElementById('users-heading').textContent = labelMap[tab];
+        document.getElementById('tab-users').classList.remove('hidden');
+        loadUsers();
+      } else if (tab === 'incidents') {
+        document.getElementById('page-title').textContent = 'Manage Incidents';
+        document.getElementById('tab-incidents').classList.remove('hidden');
+        loadAdminIncidents();
+      } else if (tab === 'announcements') {
+        document.getElementById('page-title').textContent = 'Manage Announcements';
+        document.getElementById('tab-announcements').classList.remove('hidden');
+        loadAdminAnnouncements();
+      }
+    }
+
+    async function loadStats() {
+      const data = await apiRequest('/api/users?mode=stats');
+      const s = data.stats;
+      document.getElementById('stats-row').innerHTML = `
+        <div class="stat-card"><span>Total Users</span><strong>${s.totalUsers}</strong></div>
+        <div class="stat-card"><span>Citizens</span><strong>${s.citizens}</strong></div>
+        <div class="stat-card"><span>Authorities</span><strong>${s.authorities}</strong></div>
+        <div class="stat-card"><span>Total Incidents</span><strong>${s.totalIncidents}</strong></div>
+        <div class="stat-card"><span>Pending Issues</span><strong>${s.pendingIncidents}</strong></div>
+        <div class="stat-card"><span>Resolved Issues</span><strong>${s.resolvedIncidents}</strong></div>
+        <div class="stat-card"><span>Announcements</span><strong>${s.activeAnnouncements}</strong></div>
+      `;
+    }
+
+    async function loadUsers() {
+      const tbody = document.getElementById('users-tbody');
+      const data = await apiRequest(`/api/users?mode=list&role=${currentUserRoleTab}`);
+      usersCache = data.users || [];
+      tbody.innerHTML = usersCache.length
+        ? usersCache.map((u) => `
+            <tr>
+              <td>${u.id}</td>
+              <td>${escapeHtml(u.name)}</td>
+              <td>${escapeHtml(u.email)}</td>
+              <td>${escapeHtml(u.mobile || '-')}</td>
+              <td>${u.is_blocked ? '<span class="badge badge-blocked">Blocked</span>' : '<span class="badge badge-active">Active</span>'}</td>
+              <td>
+                <button class="btn btn-sm" onclick="openEditUserModal(${u.id})">Edit</button>
+                ${u.is_blocked
+                  ? `<button class="btn btn-sm btn-success" onclick="toggleBlock(${u.id}, 'unblock')">Unblock</button>`
+                  : `<button class="btn btn-sm btn-warning" onclick="toggleBlock(${u.id}, 'block')">Block</button>`}
+                <button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id})">Delete</button>
+              </td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="6">No users found.</td></tr>';
+    }
+
+    function openAddUserModal() {
+      document.getElementById('user-modal-title').textContent = `Add ${currentUserRoleTab}`;
+      document.getElementById('u-id').value = '';
+      document.getElementById('u-name').value = '';
+      document.getElementById('u-email').value = '';
+      document.getElementById('u-mobile').value = '';
+      document.getElementById('u-nid').value = '';
+      document.getElementById('u-password').value = '';
+      document.getElementById('u-password').required = true;
+      document.getElementById('u-pass-group').classList.remove('hidden');
+      openModal('user-modal');
+    }
+
+    function openEditUserModal(id) {
+      const u = usersCache.find((x) => x.id === id);
+      if (!u) return;
+      document.getElementById('user-modal-title').textContent = `Edit ${u.role}`;
+      document.getElementById('u-id').value = u.id;
+      document.getElementById('u-name').value = u.name || '';
+      document.getElementById('u-email').value = u.email || '';
+      document.getElementById('u-mobile').value = u.mobile || '';
+      document.getElementById('u-nid').value = u.nid || '';
+      document.getElementById('u-password').required = false;
+      document.getElementById('u-pass-group').classList.add('hidden');
+      openModal('user-modal');
+    }
+
+    document.getElementById('user-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('u-id').value;
+      try {
+        if (id) {
+          await apiRequest('/api/users', {
+            method: 'PUT',
+            body: JSON.stringify({
+              action: 'admin_edit',
+              id: Number(id),
+              name: document.getElementById('u-name').value,
+              email: document.getElementById('u-email').value,
+              mobile: document.getElementById('u-mobile').value,
+              nid: document.getElementById('u-nid').value,
+              role: currentUserRoleTab
+            })
+          });
+          showToast('User updated!', 'success');
+        } else {
+          await apiRequest('/api/users', {
+            method: 'POST',
+            body: JSON.stringify({
+              name: document.getElementById('u-name').value,
+              email: document.getElementById('u-email').value,
+              mobile: document.getElementById('u-mobile').value,
+              nid: document.getElementById('u-nid').value,
+              password: document.getElementById('u-password').value,
+              role: currentUserRoleTab
+            })
+          });
+          showToast('User created!', 'success');
+        }
+        closeModal('user-modal');
+        loadUsers();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    async function toggleBlock(id, action) {
+      try {
+        await apiRequest('/api/users', { method: 'PUT', body: JSON.stringify({ action, id }) });
+        showToast(`User ${action}ed!`, 'success');
+        loadUsers();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function deleteUser(id) {
+      if (!confirm('Delete this user permanently?')) return;
+      try {
+        await apiRequest(`/api/users?id=${id}`, { method: 'DELETE', body: '{}' });
+        showToast('User deleted!', 'success');
+        loadUsers();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function loadAdminIncidents() {
+      const tbody = document.getElementById('incidents-tbody');
+      const status = document.getElementById('incident-status-filter').value;
+      const url = status ? `/api/issues?mode=manage&status=${status}` : '/api/issues?mode=manage';
+      const data = await apiRequest(url);
+      incidentsCache = data.issues || [];
+      tbody.innerHTML = incidentsCache.length
+        ? incidentsCache.map((i) => `
+            <tr>
+              <td>${i.id}</td>
+              <td>${escapeHtml(i.title)}</td>
+              <td>${escapeHtml(i.location)}</td>
+              <td>${escapeHtml(i.author_name)}</td>
+              <td>👍 ${i.upvotes} / 👎 ${i.downvotes}</td>
+              <td>${statusBadge(i.status)}</td>
+              <td>
+                <button class="btn btn-sm" onclick="openEditIncidentModal(${i.id})">Edit</button>
+                <button class="btn btn-sm btn-success" onclick="quickStatus(${i.id}, 'reviewed')">Approve</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteIncident(${i.id})">Delete</button>
+              </td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="7">No incidents found.</td></tr>';
+    }
+
+    function openEditIncidentModal(id) {
+      const i = incidentsCache.find((x) => x.id === id);
+      if (!i) return;
+      document.getElementById('inc-id').value = i.id;
+      document.getElementById('inc-title').value = i.title;
+      document.getElementById('inc-location').value = i.location;
+      document.getElementById('inc-desc').value = i.description;
+      document.getElementById('inc-status').value = i.status;
+      openModal('incident-modal');
+    }
+
+    document.getElementById('incident-edit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest('/api/issues', {
+          method: 'PUT',
+          body: JSON.stringify({
+            id: Number(document.getElementById('inc-id').value),
+            title: document.getElementById('inc-title').value,
+            location: document.getElementById('inc-location').value,
+            description: document.getElementById('inc-desc').value,
+            status: document.getElementById('inc-status').value
+          })
+        });
+        showToast('Incident updated!', 'success');
+        closeModal('incident-modal');
+        loadAdminIncidents();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    async function quickStatus(id, status) {
+      try {
+        await apiRequest('/api/issues', { method: 'PUT', body: JSON.stringify({ id, status }) });
+        showToast(`Incident marked ${status}!`, 'success');
+        loadAdminIncidents();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function deleteIncident(id) {
+      if (!confirm('Delete this incident?')) return;
+      try {
+        await apiRequest(`/api/issues?id=${id}`, { method: 'DELETE', body: '{}' });
+        showToast('Incident deleted!', 'success');
+        loadAdminIncidents();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function loadAdminAnnouncements() {
+      const el = document.getElementById('admin-ann-list');
+      const data = await apiRequest('/api/announcements');
+      const items = data.announcements || [];
+      el.innerHTML = items.length
+        ? items.map((a) => `
+            <div class="panel" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+              <div>
+                <h4 style="color:var(--primary);">${escapeHtml(a.title)}</h4>
+                <p style="margin:6px 0;">${escapeHtml(a.message)}</p>
+                <small style="color:var(--muted);">By ${escapeHtml(a.author_name)} &bull; ${formatDate(a.created_at)}</small>
+              </div>
+              <button class="btn btn-sm btn-danger" onclick="deleteAnnouncement(${a.id})">Delete</button>
+            </div>
+          `).join('')
+        : '<p>No announcements yet.</p>';
+    }
+
+    document.getElementById('admin-ann-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest('/api/announcements', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('ann-title').value,
+            message: document.getElementById('ann-message').value
+          })
+        });
+        showToast('Announcement created!', 'success');
+        e.target.reset();
+        loadAdminAnnouncements();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    async function deleteAnnouncement(id) {
+      if (!confirm('Delete this announcement?')) return;
+      try {
+        await apiRequest(`/api/announcements?id=${id}`, { method: 'DELETE', body: '{}' });
+        showToast('Announcement deleted!', 'success');
+        loadAdminAnnouncements();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    (async () => {
+      const user = await requireRole('admin');
+      if (!user) return;
+      document.getElementById('sidebar-user').textContent = user.name;
+      document.getElementById('welcome-badge').textContent = `Logged in as ${user.name} (Admin)`;
+      loadStats();
+    })();
+  </script>
+</body>
+</html>

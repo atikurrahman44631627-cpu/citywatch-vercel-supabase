@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CityWatch - Citizen Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h3>CityWatch</h3>
+        <small id="sidebar-user">Citizen Portal</small>
+      </div>
+      <ul class="sidebar-nav">
+        <li><button class="active" onclick="switchTab('browse', this)">Browse Issues</button></li>
+        <li><button onclick="switchTab('report', this)">Report New Issue</button></li>
+        <li><button onclick="switchTab('uploads', this)">My Uploads</button></li>
+        <li><button onclick="switchTab('announcements', this)">Announcements</button></li>
+        <li><button onclick="switchTab('profile', this)">My Profile</button></li>
+      </ul>
+      <div class="sidebar-footer">
+        <a href="/index.html" class="btn btn-sm btn-secondary" style="width:100%;text-align:center;margin-bottom:8px;">Public Home</a>
+        <button class="btn btn-sm btn-danger" style="width:100%;" onclick="logoutUser()">Logout</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="topbar">
+        <h2 id="page-title">Community Urban Issues</h2>
+        <span id="welcome-badge" style="color:var(--muted);font-weight:600;"></span>
+      </div>
+
+      <!-- Browse Issues -->
+      <section id="tab-browse">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Approved &amp; Resolved Issues</h3>
+            <div class="filter-bar">
+              <input type="text" id="search-input" placeholder="Search title, location..." />
+              <select id="sort-select">
+                <option value="latest">Latest First</option>
+                <option value="upvotes">Most Upvoted</option>
+                <option value="downvotes">Most Downvoted</option>
+              </select>
+              <button class="btn btn-sm" onclick="loadBrowseIssues()">Search</button>
+            </div>
+          </div>
+          <div id="browse-list" class="issue-list">Loading issues...</div>
+        </div>
+      </section>
+
+      <!-- Report New Issue -->
+      <section id="tab-report" class="hidden">
+        <div class="panel" style="max-width:680px;">
+          <h3 style="color:var(--primary);margin-bottom:16px;">Report an Urban Issue</h3>
+          <form id="new-issue-form">
+            <div class="form-group">
+              <label for="issue-title">Issue Title</label>
+              <input type="text" id="issue-title" required placeholder="e.g., Broken Road at Mirpur 10" />
+            </div>
+            <div class="form-group">
+              <label for="issue-location">Location</label>
+              <input type="text" id="issue-location" required placeholder="e.g., Mirpur 10, Dhaka" />
+            </div>
+            <div class="form-group">
+              <label for="issue-description">Description</label>
+              <textarea id="issue-description" rows="4" required placeholder="Describe the issue clearly..."></textarea>
+            </div>
+            <div class="form-group">
+              <label for="issue-image">Upload Photo (optional, max 4MB)</label>
+              <input type="file" id="issue-image" accept="image/png,image/jpeg,image/webp" />
+            </div>
+            <button type="submit" class="btn">Submit Report</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- My Uploads -->
+      <section id="tab-uploads" class="hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>My Submitted Issues</h3>
+            <button class="btn btn-sm" onclick="loadMyUploads()">Refresh</button>
+          </div>
+          <div id="uploads-list" class="issue-list">Loading...</div>
+        </div>
+      </section>
+
+      <!-- Announcements -->
+      <section id="tab-announcements" class="hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Municipal Announcements</h3>
+          </div>
+          <div id="announcements-list">Loading announcements...</div>
+        </div>
+      </section>
+
+      <!-- Profile -->
+      <section id="tab-profile" class="hidden">
+        <div class="panel" style="max-width:640px;">
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+            <img id="profile-avatar" class="profile-avatar" src="/demo-images/default-profile.jpg" alt="Avatar" />
+            <div>
+              <h3 id="profile-name-head" style="color:var(--primary);"></h3>
+              <p id="profile-email-head" style="color:var(--muted);"></p>
+            </div>
+          </div>
+
+          <form id="profile-form" style="margin-bottom:28px;">
+            <h4 style="color:var(--primary);margin-bottom:12px;">Edit Profile</h4>
+            <div class="form-group">
+              <label for="prof-name">Full Name</label>
+              <input type="text" id="prof-name" required />
+            </div>
+            <div class="form-group">
+              <label for="prof-dob">Date of Birth</label>
+              <input type="date" id="prof-dob" />
+            </div>
+            <div class="form-group">
+              <label for="prof-mobile">Mobile (11 digits)</label>
+              <input type="text" id="prof-mobile" pattern="\d{11}" required />
+            </div>
+            <div class="form-group">
+              <label for="prof-img">Update Profile Image (optional)</label>
+              <input type="file" id="prof-img" accept="image/png,image/jpeg,image/webp" />
+            </div>
+            <button type="submit" class="btn">Save Profile</button>
+          </form>
+
+          <form id="password-form">
+            <h4 style="color:var(--primary);margin-bottom:12px;">Change Password</h4>
+            <div class="form-group">
+              <label for="curr-pass">Current Password</label>
+              <input type="password" id="curr-pass" required />
+            </div>
+            <div class="form-group">
+              <label for="new-pass">New Password</label>
+              <input type="password" id="new-pass" minlength="6" required />
+            </div>
+            <div class="form-group">
+              <label for="conf-pass">Confirm New Password</label>
+              <input type="password" id="conf-pass" minlength="6" required />
+            </div>
+            <button type="submit" class="btn btn-warning">Change Password</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit My Issue Modal -->
+  <div id="edit-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="color:var(--primary);">Edit Issue</h3>
+        <button class="btn btn-sm btn-secondary" onclick="closeModal('edit-modal')">Close</button>
+      </div>
+      <form id="edit-issue-form">
+        <input type="hidden" id="edit-issue-id" />
+        <div class="form-group">
+          <label for="edit-title">Title</label>
+          <input type="text" id="edit-title" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-location">Location</label>
+          <input type="text" id="edit-location" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-description">Description</label>
+          <textarea id="edit-description" rows="4" required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="edit-image">Replace Image (optional)</label>
+          <input type="file" id="edit-image" accept="image/png,image/jpeg,image/webp" />
+        </div>
+        <button type="submit" class="btn">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    let currentUser = null;
+    let myIssuesCache = [];
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('main > section').forEach((s) => s.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.sidebar-nav button').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      const titles = {
+        browse: 'Community Urban Issues',
+        report: 'Report New Issue',
+        uploads: 'My Submitted Issues',
+        announcements: 'Municipal Announcements',
+        profile: 'My Profile'
+      };
+      document.getElementById('page-title').textContent = titles[tab] || 'Citizen Dashboard';
+
+      if (tab === 'browse') loadBrowseIssues();
+      if (tab === 'uploads') loadMyUploads();
+      if (tab === 'announcements') loadAnnouncements();
+      if (tab === 'profile') loadProfile();
+    }
+
+    async function loadBrowseIssues() {
+      const el = document.getElementById('browse-list');
+      const search = encodeURIComponent(document.getElementById('search-input').value.trim());
+      const filter = encodeURIComponent(document.getElementById('sort-select').value);
+      try {
+        const data = await apiRequest(`/api/issues?mode=public&search=${search}&filter=${filter}`);
+        const issues = data.issues || [];
+        if (issues.length === 0) {
+          el.innerHTML = '<p>No approved issues found matching your search.</p>';
+          return;
+        }
+        el.innerHTML = issues.map((item) => `
+          <article class="issue-item">
+            <img src="${escapeHtml(item.image || '/demo-images/broken-road.jpg')}" alt="${escapeHtml(item.title)}" />
+            <div class="issue-item-body">
+              <div style="margin-bottom:6px;">${statusBadge(item.status)}</div>
+              <h4>${escapeHtml(item.title)}</h4>
+              <p class="issue-meta"><strong>Location:</strong> ${escapeHtml(item.location)} &bull; By ${escapeHtml(item.author_name)}</p>
+              <p style="font-size:0.93rem;line-height:1.45;">${escapeHtml(item.description)}</p>
+              <div class="issue-actions">
+                <button class="vote-btn ${item.user_vote === 'up' ? 'voted' : ''}" onclick="castVote(${item.id}, 'up', this)">
+                  👍 <span>${item.upvotes}</span>
+                </button>
+                <button class="vote-btn ${item.user_vote === 'down' ? 'voted' : ''}" onclick="castVote(${item.id}, 'down', this)">
+                  👎 <span>${item.downvotes}</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        `).join('');
+      } catch (err) {
+        el.innerHTML = `<p style="color:var(--danger);">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    async function castVote(issueId, voteType) {
+      try {
+        const res = await apiRequest('/api/votes', {
+          method: 'POST',
+          body: JSON.stringify({ issue_id: issueId, vote: voteType })
+        });
+        showToast(res.message, 'success');
+        loadBrowseIssues();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    document.getElementById('new-issue-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const file = document.getElementById('issue-image').files[0];
+        const imageBase64 = file ? await fileToBase64(file) : null;
+        await apiRequest('/api/issues', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('issue-title').value,
+            location: document.getElementById('issue-location').value,
+            description: document.getElementById('issue-description').value,
+            image_base64: imageBase64
+          })
+        });
+        showToast('Issue submitted! Waiting for authority/admin review.', 'success');
+        e.target.reset();
+        switchTab('uploads', document.querySelectorAll('.sidebar-nav button')[2]);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    async function loadMyUploads() {
+      const el = document.getElementById('uploads-list');
+      try {
+        const data = await apiRequest('/api/issues?mode=mine');
+        myIssuesCache = data.issues || [];
+        if (myIssuesCache.length === 0) {
+          el.innerHTML = '<p>You have not submitted any issues yet.</p>';
+          return;
+        }
+        el.innerHTML = myIssuesCache.map((item) => `
+          <article class="issue-item">
+            <img src="${escapeHtml(item.image || '/demo-images/broken-road.jpg')}" alt="${escapeHtml(item.title)}" />
+            <div class="issue-item-body">
+              <div style="margin-bottom:6px;">${statusBadge(item.status)}</div>
+              <h4>${escapeHtml(item.title)}</h4>
+              <p class="issue-meta"><strong>Location:</strong> ${escapeHtml(item.location)}</p>
+              <p style="font-size:0.93rem;">${escapeHtml(item.description)}</p>
+              <div class="issue-actions">
+                <button class="btn btn-sm" onclick="openEditModal(${item.id})">Edit</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteMyIssue(${item.id})">Delete</button>
+              </div>
+            </div>
+          </article>
+        `).join('');
+      } catch (err) {
+        el.innerHTML = `<p style="color:var(--danger);">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    function openEditModal(id) {
+      const issue = myIssuesCache.find((i) => i.id === id);
+      if (!issue) return;
+      document.getElementById('edit-issue-id').value = issue.id;
+      document.getElementById('edit-title').value = issue.title;
+      document.getElementById('edit-location').value = issue.location;
+      document.getElementById('edit-description').value = issue.description;
+      document.getElementById('edit-image').value = '';
+      openModal('edit-modal');
+    }
+
+    document.getElementById('edit-issue-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const file = document.getElementById('edit-image').files[0];
+        const imageBase64 = file ? await fileToBase64(file) : null;
+        await apiRequest('/api/issues', {
+          method: 'PUT',
+          body: JSON.stringify({
+            id: Number(document.getElementById('edit-issue-id').value),
+            title: document.getElementById('edit-title').value,
+            location: document.getElementById('edit-location').value,
+            description: document.getElementById('edit-description').value,
+            image_base64: imageBase64
+          })
+        });
+        showToast('Issue updated successfully!', 'success');
+        closeModal('edit-modal');
+        loadMyUploads();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    async function deleteMyIssue(id) {
+      if (!confirm('Are you sure you want to delete this issue?')) return;
+      try {
+        await apiRequest(`/api/issues?id=${id}`, { method: 'DELETE', body: '{}' });
+        showToast('Issue deleted!', 'success');
+        loadMyUploads();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function loadAnnouncements() {
+      const el = document.getElementById('announcements-list');
+      try {
+        const data = await apiRequest('/api/announcements');
+        const items = data.announcements || [];
+        if (items.length === 0) {
+          el.innerHTML = '<p>No announcements yet.</p>';
+          return;
+        }
+        el.innerHTML = items.map((a) => `
+          <div class="panel" style="margin-bottom:12px;">
+            <h4 style="color:var(--primary);margin-bottom:6px;">${escapeHtml(a.title)}</h4>
+            <p style="margin-bottom:8px;">${escapeHtml(a.message)}</p>
+            <small style="color:var(--muted);">Posted by ${escapeHtml(a.author_name)} &bull; ${formatDate(a.created_at)}</small>
+          </div>
+        `).join('');
+      } catch (err) {
+        el.innerHTML = `<p style="color:var(--danger);">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    async function loadProfile() {
+      try {
+        const data = await apiRequest('/api/users?mode=profile');
+        const u = data.user;
+        document.getElementById('profile-name-head').textContent = u.name;
+        document.getElementById('profile-email-head').textContent = u.email;
+        document.getElementById('profile-avatar').src = u.profile_image || '/demo-images/default-profile.jpg';
+        document.getElementById('prof-name').value = u.name || '';
+        document.getElementById('prof-dob').value = u.dob || '';
+        document.getElementById('prof-mobile').value = u.mobile || '';
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const file = document.getElementById('prof-img').files[0];
+        const profileBase64 = file ? await fileToBase64(file) : null;
+        await apiRequest('/api/users', {
+          method: 'PUT',
+          body: JSON.stringify({
+            action: 'update_profile',
+            name: document.getElementById('prof-name').value,
+            dob: document.getElementById('prof-dob').value,
+            mobile: document.getElementById('prof-mobile').value,
+            profile_image_base64: profileBase64
+          })
+        });
+        showToast('Profile updated!', 'success');
+        loadProfile();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('password-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest('/api/users', {
+          method: 'PUT',
+          body: JSON.stringify({
+            action: 'change_password',
+            current_password: document.getElementById('curr-pass').value,
+            new_password: document.getElementById('new-pass').value,
+            confirm_password: document.getElementById('conf-pass').value
+          })
+        });
+        showToast('Password changed successfully!', 'success');
+        e.target.reset();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    (async () => {
+      currentUser = await requireRole('citizen');
+      if (!currentUser) return;
+      document.getElementById('sidebar-user').textContent = currentUser.name;
+      document.getElementById('welcome-badge').textContent = `Logged in as ${currentUser.name} (Citizen)`;
+      loadBrowseIssues();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "citywatch-cloud",
+  "version": "1.0.0",
+  "description": "CityWatch - Smart Urban Issue Reporting System (Vercel + Supabase Edition)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "dotenv": "^16.4.7"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CityWatch - Smart Urban Issue Reporting System</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <h1>CityWatch</h1>
+    <nav>
+      <ul id="nav-links">
+        <li><a href="#about">About</a></li>
+        <li><a href="#incidents">Reports</a></li>
+        <li><a href="/login.html">Login</a></li>
+        <li><a href="/signup.html">Sign Up</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <h2>Welcome to CityWatch</h2>
+    <p>Report Dhaka urban issues like damaged roads, waste management, and public safety concerns directly to municipal authorities.</p>
+    <div class="hero-actions">
+      <a href="/signup.html" class="btn btn-white">Report an Issue</a>
+      <a href="/login.html" class="btn btn-outline">Portal Login</a>
+    </div>
+  </section>
+
+  <section id="incidents" class="section-box">
+    <h3 class="section-title">Recent Reports</h3>
+    <div class="slider-wrapper">
+      <button class="slider-btn" onclick="scrollSlider(-330)" aria-label="Previous">&#10094;</button>
+      <div id="incident-track" class="incident-track">
+        <div class="info-panel" style="width: 100%;">Loading recent reports...</div>
+      </div>
+      <button class="slider-btn" onclick="scrollSlider(330)" aria-label="Next">&#10095;</button>
+    </div>
+  </section>
+
+  <section id="about" class="info-panel">
+    <h3>About CityWatch</h3>
+    <p>CityWatch connects citizens with official municipal authorities and administrators. Residents can submit issue reports with photos, upvote community priorities, and track resolution progress in real time.</p>
+  </section>
+
+  <section id="contact" class="info-panel">
+    <h3>Contact Us</h3>
+    <p>Email us at: <a href="mailto:info@citywatch.com">info@citywatch.com</a></p>
+  </section>
+
+  <footer class="site-footer">
+    <p>&copy; 2026 CityWatch - Smart Urban Issue Reporting System</p>
+  </footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    function scrollSlider(offset) {
+      document.getElementById('incident-track').scrollBy({ left: offset, behavior: 'smooth' });
+    }
+
+    async function loadHome() {
+      // Update nav if already logged in
+      try {
+        const auth = await apiRequest('/api/auth');
+        if (auth.authenticated && auth.user) {
+          document.getElementById('nav-links').innerHTML = `
+            <li><a href="#about">About</a></li>
+            <li><a href="#incidents">Reports</a></li>
+            <li><a href="/${escapeHtml(auth.user.role)}.html">Dashboard (${escapeHtml(auth.user.name)})</a></li>
+            <li><a href="#" onclick="logoutUser(); return false;">Logout</a></li>
+          `;
+        }
+      } catch {}
+
+      const track = document.getElementById('incident-track');
+      try {
+        const data = await apiRequest('/api/issues?mode=public&limit=10');
+        const issues = data.issues || [];
+        if (issues.length === 0) {
+          track.innerHTML = `
+            <article class="incident-card">
+              <div class="card-body">
+                <h4>No Reports Yet</h4>
+                <p>Be the first to report an issue in your area!</p>
+              </div>
+            </article>`;
+          return;
+        }
+        track.innerHTML = issues.map((item) => `
+          <article class="incident-card">
+            <img src="${escapeHtml(item.image || '/demo-images/broken-road.jpg')}" alt="${escapeHtml(item.title)}" />
+            <div class="card-body">
+              <div style="margin-bottom:6px;">${statusBadge(item.status)}</div>
+              <h4>${escapeHtml(item.title)}</h4>
+              <p><strong>Location:</strong> ${escapeHtml(item.location)}</p>
+              <p>${escapeHtml(item.description.slice(0, 110))}${item.description.length > 110 ? '...' : ''}</p>
+              <p style="margin-top:8px;font-weight:600;color:#0277bd;">👍 ${item.upvotes} &nbsp; 👎 ${item.downvotes}</p>
+            </div>
+          </article>
+        `).join('');
+      } catch (err) {
+        track.innerHTML = `<div class="info-panel" style="width:100%;color:#c62828;">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    loadHome();
+  </script>
+</body>
+</html>

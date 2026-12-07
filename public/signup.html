@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CityWatch - Citizen Sign Up</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <h1>CityWatch</h1>
+    <nav>
+      <ul>
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/login.html">Login</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="auth-wrapper">
+    <div class="auth-card" style="max-width:520px;">
+      <h2>Create Citizen Account</h2>
+      <form id="signup-form">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input type="text" id="name" required placeholder="Enter full name" />
+        </div>
+        <div class="form-group">
+          <label for="dob">Date of Birth</label>
+          <input type="date" id="dob" required />
+        </div>
+        <div class="form-group">
+          <label for="mobile">Mobile Number (11 digits)</label>
+          <input type="text" id="mobile" pattern="\d{11}" required placeholder="017XXXXXXXX" />
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="nid">National ID (NID)</label>
+          <input type="text" id="nid" required placeholder="Enter NID number" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" minlength="6" required placeholder="Minimum 6 characters" />
+        </div>
+        <div class="form-group">
+          <label for="profile_image">Profile Photo (optional, JPG/PNG)</label>
+          <input type="file" id="profile_image" accept="image/png,image/jpeg,image/webp" />
+        </div>
+        <button type="submit" class="btn" style="width:100%;">Register</button>
+      </form>
+      <p style="text-align:center;margin-top:14px;">
+        Already have an account? <a href="/login.html">Login here</a>
+      </p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2026 CityWatch. All Rights Reserved.</p>
+  </footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    document.getElementById('signup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const fileInput = document.getElementById('profile_image');
+        const profileBase64 = fileInput.files[0] ? await fileToBase64(fileInput.files[0]) : null;
+
+        await apiRequest('/api/auth?action=signup', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('name').value,
+            dob: document.getElementById('dob').value,
+            mobile: document.getElementById('mobile').value,
+            email: document.getElementById('email').value,
+            nid: document.getElementById('nid').value,
+            password: document.getElementById('password').value,
+            profile_image_base64: profileBase64
+          })
+        });
+        showToast('Registration successful! Redirecting to login...', 'success');
+        setTimeout(() => {
+          window.location.href = '/login.html';
+        }, 900);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>
