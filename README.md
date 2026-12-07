@@ -38,7 +38,17 @@ A cloud-ready, serverless **CityWatch** web application built with **HTML/CSS/Va
    git push -u origin main
    ```
 
-### Step 3: Deploy Live on Vercel
+### Step 3A: Deploy Live on Netlify (Recommended)
+1. Go to [https://app.netlify.com](https://app.netlify.com) and sign in with GitHub.
+2. Click **Add new site** -> **Import an existing project** and select your GitHub repository.
+   - Netlify automatically detects `netlify.toml` (`publish = "public"`, `functions = "netlify/functions"`).
+3. Under **Environment variables**, add these 3 variables:
+   - `SUPABASE_URL` = your Supabase Project URL
+   - `SUPABASE_SERVICE_ROLE_KEY` = your Supabase `service_role` key
+   - `AUTH_SECRET` = any long random string (e.g., `citywatch_super_secret_key_2026_dhaka`)
+4. Click **Deploy site**! You will get your live `.netlify.app` link.
+
+### Step 3B: Or Deploy Live on Vercel
 1. Go to [https://vercel.com](https://vercel.com) and sign in with GitHub.
 2. Click **Add New...** -> **Project** and import your new GitHub repository.
 3. Expand **Environment Variables** and add these 3 variables:
